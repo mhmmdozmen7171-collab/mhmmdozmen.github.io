@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barkod Oluşturucu</title>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-download {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-download:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .barcode-container {
+            background: #f9fafb;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            min-height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #barcode {
+            max-width: 100%;
+        }
+
+        .placeholder {
+            color: #9ca3af;
+            font-size: 18px;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 25px;
+            }
+
+            h1 {
+                font-size: 1.5em;
+            }
+
+            .options {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏷️ Barkod Oluşturucu</h1>
+        
+        <div class="input-group">
+            <label for="barcodeValue">Barkod Değeri:</label>
+            <input type="text" id="barcodeValue" placeholder="Örn: 1234567890123" value="1234567890123">
+        </div>
+
+        <div class="options">
+            <div class="input-group">
+                <label for="barcodeFormat">Barkod Formatı:</label>
+                <select id="barcodeFormat">
+                    <option value="CODE128">CODE128</option>
+                    <option value="EAN13">EAN13</option>
+                    <option value="EAN8">EAN8</option>
+                    <option value="UPC">UPC</option>
+                    <option value="CODE39">CODE39</option>
+                    <option value="ITF14">ITF14</option>
+                    <option value="MSI">MSI</option>
+                    <option value="pharmacode">Pharmacode</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="barcodeWidth">Çizgi Genişliği:</label>
+                <select id="barcodeWidth">
+                    <option value="1">İnce</option>
+                    <option value="2" selected>Normal</option>
+                    <option value="3">Kalın</option>
+                    <option value="4">Çok Kalın</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-generate" onclick="generateBarcode()">Barkod Oluştur</button>
+            <button class="btn-download" id="downloadBtn" onclick="downloadBarcode()" disabled>İndir (PNG)</button>
+        </div>
+
+        <div class="barcode-container">
+            <div class="placeholder" id="placeholder">Barkod burada görünecek</div>
+            <svg id="barcode" style="display: none;"></svg>
+        </div>
+    </div>
+
+    <script>
+        function generateBarcode() {
+            const value = document.getElementById('barcodeValue').value;
+            const format = document.getElementById('barcodeFormat').value;
+            const width = document.getElementById('barcodeWidth').value;
+            const barcodeElement = document.getElementById('barcode');
+            const placeholder = document.getElementById('placeholder');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            if (!value) {
+                alert('Lütfen bir barkod değeri girin!');
+                return;
+            }
+
+            try {
+                JsBarcode(barcodeElement, value, {
+                    format: format,
+                    width: parseInt(width),
+                    height: 100,
+                    displayValue: true,
+                    fontSize: 16,
+                    margin: 10
+                });
+
+                placeholder.style.display = 'none';
+                barcodeElement.style.display = 'block';
+                downloadBtn.disabled = false;
+            } catch (error) {
+                alert('Hata: ' + error.message + '\n\nLütfen geçerli bir değer girin veya farklı bir format deneyin.');
+                placeholder.style.display = 'block';
+                barcodeElement.style.display = 'none';
+                downloadBtn.disabled = true;
+            }
+        }
+
+        function downloadBarcode() {
+            const svg = document.getElementById('barcode');
+            const svgData = new XMLSerializer().serializeToString(svg);
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                
+                const pngFile = canvas.toDataURL('image/png');
+                const downloadLink = document.createElement('a');
+                downloadLink.download = 'barkod.png';
+                downloadLink.href = pngFile;
+                downloadLink.click();
+            };
+
+            img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
+        }
+
+        // Enter tuşu ile barkod oluşturma
+        document.getElementById('barcodeValue').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                generateBarcode();
+            }
+        });
+
+        // Sayfa yüklendiğinde örnek barkod oluştur
+        window.onload = function() {
+            generateBarcode();
+        };
+    </script>
+</body>
+</html>
